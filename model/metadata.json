@@ -1,0 +1,16 @@
+{
+  "threshold_positive": 0.29,
+  "C": 8.0,
+  "label_map": {
+    "0": "negatif",
+    "1": "positif"
+  },
+  "macro_f1_validation": 0.9464,
+  "macro_f1_test": 0.9448,
+  "n_train": 648353,
+  "n_val": 58049,
+  "n_test": 61193,
+  "sample_frac": 0.3,
+  "sklearn_version": "1.9.1",
+  "input_format": "judul + '. ' + teks ulasan"
+}
