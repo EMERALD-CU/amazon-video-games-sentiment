@@ -1,0 +1,120 @@
+"""Backend service sentimen ulasan Video Games (FastAPI) - Kasus B.
+
+    POST /sentiment/predict   (alias: /predict)
+    header : x-api-key
+    body   : {"title": "(opsional)", "text": "(wajib)"}
+    respons: model_name, model_version, label, score, threshold, status
+
+Jalankan (PowerShell):
+    $env:API_KEY = "ganti-dengan-kunci-rahasia"
+    uvicorn app:app --reload
+"""
+import hashlib
+import json
+import os
+import re
+import secrets
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+import joblib
+from fastapi import Depends, FastAPI, HTTPException, Request, Security
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.security import APIKeyHeader
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+BASE_DIR = Path(__file__).resolve().parent
+MODEL_PATH = BASE_DIR / "model" / "sentiment_pipeline.joblib"
+META_PATH = BASE_DIR / "model" / "metadata.json"
+
+MODEL_NAME = "sentiment-tfidf-logreg"
+MAX_INPUT_CHARS = 10_000          # lebih panjang dari ini ditolak (422)
+MAX_TITLE, MAX_TEXT = 200, 2000   # pemotongan internal, sama dengan saat training
+STAR_TITLE = re.compile(r"^\s*(one|two|three|four|five|[1-5])[\s-]*stars?\.?\s*$", re.I)
+
+# Static security key: dibaca dari environment variable, tidak ditulis di kode
+API_KEY = os.environ.get("API_KEY")
+if not API_KEY:
+    raise RuntimeError('Set dulu environment variable API_KEY, misalnya: $env:API_KEY = "kunci-rahasia"')
+
+state = {}
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    state["model"] = joblib.load(MODEL_PATH)                       # load joblib sekali saat start
+    state["meta"] = json.loads(META_PATH.read_text())
+    state["version"] = hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest()[:12]
+    yield
+
+
+app = FastAPI(title="Sentimen Ulasan Video Games (Case B)", version="1.0", lifespan=lifespan)
+api_key_header = APIKeyHeader(name="x-api-key", auto_error=False)
+
+
+def verify_api_key(key: str | None = Security(api_key_header)) -> None:
+    if key is None or not secrets.compare_digest(key.encode(), API_KEY.encode()):
+        raise HTTPException(status_code=401, detail="API key salah atau tidak ada (header: x-api-key)")
+
+
+# ---- Format error seragam: {"status": "error", "message": ...} ----
+@app.exception_handler(StarletteHTTPException)
+async def http_error_handler(request: Request, exc: StarletteHTTPException):
+    return JSONResponse(status_code=exc.status_code,
+                        content={"status": "error", "message": str(exc.detail)})
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, exc: RequestValidationError):
+    errors = [{"field": ".".join(str(x) for x in e["loc"] if x != "body"), "message": e["msg"]}
+              for e in exc.errors()]
+    return JSONResponse(status_code=422,
+                        content={"status": "error", "message": "input tidak valid", "errors": errors})
+
+
+# ---- Skema ----
+class PredictRequest(BaseModel):
+    text: str = Field(..., max_length=MAX_INPUT_CHARS, description="Isi ulasan. WAJIB.")
+    title: str | None = Field(None, max_length=MAX_INPUT_CHARS, description="Judul ulasan. Opsional.")
+
+    @field_validator("text")
+    @classmethod
+    def text_tidak_kosong(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("text tidak boleh kosong")
+        return v
+
+
+class PredictResponse(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+    model_name: str
+    model_version: str
+    label: str = Field(..., description="'positive' atau 'negative'")
+    score: float = Field(..., description="Peluang ulasan positif (0-1)")
+    threshold: float = Field(..., description="Batas peluang: score >= threshold berarti positive")
+    status: str = "ok"
+
+
+# ---- Endpoint ----
+@app.get("/health")
+def health():
+    return {"status": "ok", "model_name": MODEL_NAME, "model_version": state.get("version"),
+            "model_loaded": "model" in state}
+
+
+@app.post("/sentiment/predict", response_model=PredictResponse, dependencies=[Depends(verify_api_key)])
+@app.post("/predict", response_model=PredictResponse, dependencies=[Depends(verify_api_key)],
+          include_in_schema=False)
+def predict(req: PredictRequest) -> PredictResponse:
+    raw_title = req.title or ""
+    title = "" if STAR_TITLE.match(raw_title) else raw_title.strip()[:MAX_TITLE]
+    text = req.text.strip()[:MAX_TEXT]
+    review = f"{title}. {text}".strip()                            # format sama dengan training
+
+    score = float(state["model"].predict_proba([review])[0, 1])
+    thr = float(state["meta"]["threshold_positive"])
+    return PredictResponse(model_name=MODEL_NAME, model_version=state["version"],
+                           label="positive" if score >= thr else "negative",
+                           score=round(score, 6), threshold=thr)

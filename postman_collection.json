@@ -1,0 +1,613 @@
+{
+  "info": {
+    "name": "Sentimen Video Games API (Case B)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "api_key",
+      "value": "GANTI-DENGAN-KUNCI-ANDA"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"model termuat\", function () { pm.expect(pm.response.json().model_loaded).to.eql(true); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Sentimen - positif",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"bentuk respons benar\", function () {",
+              "  const j = pm.response.json();",
+              "  pm.expect(j.status).to.eql(\"ok\");",
+              "  pm.expect([\"positive\",\"negative\"]).to.include(j.label);",
+              "  pm.expect(j.score).to.be.a(\"number\");",
+              "  pm.expect(j.threshold).to.be.a(\"number\");",
+              "  pm.expect(j).to.have.property(\"model_name\");",
+              "  pm.expect(j).to.have.property(\"model_version\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-api-key",
+            "value": "{{api_key}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/sentiment/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "sentiment",
+            "predict"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"text\": \"Fantastic game, great story and gameplay.\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Sentimen - negatif",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"bentuk respons benar\", function () {",
+              "  const j = pm.response.json();",
+              "  pm.expect(j.status).to.eql(\"ok\");",
+              "  pm.expect([\"positive\",\"negative\"]).to.include(j.label);",
+              "  pm.expect(j.score).to.be.a(\"number\");",
+              "  pm.expect(j.threshold).to.be.a(\"number\");",
+              "  pm.expect(j).to.have.property(\"model_name\");",
+              "  pm.expect(j).to.have.property(\"model_version\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-api-key",
+            "value": "{{api_key}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/sentiment/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "sentiment",
+            "predict"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"text\": \"Terrible game, crashes constantly, total waste of money.\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Sentimen - dengan title",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"bentuk respons benar\", function () {",
+              "  const j = pm.response.json();",
+              "  pm.expect(j.status).to.eql(\"ok\");",
+              "  pm.expect([\"positive\",\"negative\"]).to.include(j.label);",
+              "  pm.expect(j.score).to.be.a(\"number\");",
+              "  pm.expect(j.threshold).to.be.a(\"number\");",
+              "  pm.expect(j).to.have.property(\"model_name\");",
+              "  pm.expect(j).to.have.property(\"model_version\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-api-key",
+            "value": "{{api_key}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/sentiment/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "sentiment",
+            "predict"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\": \"Mantap\", \"text\": \"Fantastic game, great story and gameplay.\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Sentimen - tanpa title",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"bentuk respons benar\", function () {",
+              "  const j = pm.response.json();",
+              "  pm.expect(j.status).to.eql(\"ok\");",
+              "  pm.expect([\"positive\",\"negative\"]).to.include(j.label);",
+              "  pm.expect(j.score).to.be.a(\"number\");",
+              "  pm.expect(j.threshold).to.be.a(\"number\");",
+              "  pm.expect(j).to.have.property(\"model_name\");",
+              "  pm.expect(j).to.have.property(\"model_version\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-api-key",
+            "value": "{{api_key}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/sentiment/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "sentiment",
+            "predict"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"text\": \"Fantastic game, great story and gameplay.\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Sentimen - text kosong",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 422\", function () { pm.response.to.have.status(422); });",
+              "pm.test(\"status error\", function () { pm.expect(pm.response.json().status).to.eql(\"error\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-api-key",
+            "value": "{{api_key}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/sentiment/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "sentiment",
+            "predict"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\": \"Halo\", \"text\": \"\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Sentimen - hanya emoji",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"bentuk respons benar\", function () {",
+              "  const j = pm.response.json();",
+              "  pm.expect(j.status).to.eql(\"ok\");",
+              "  pm.expect([\"positive\",\"negative\"]).to.include(j.label);",
+              "  pm.expect(j.score).to.be.a(\"number\");",
+              "  pm.expect(j.threshold).to.be.a(\"number\");",
+              "  pm.expect(j).to.have.property(\"model_name\");",
+              "  pm.expect(j).to.have.property(\"model_version\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-api-key",
+            "value": "{{api_key}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/sentiment/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "sentiment",
+            "predict"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"text\": \"\\ud83d\\ude00\\ud83d\\udc4d\\ud83d\\udd25\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Sentimen - tanpa API key",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 401\", function () { pm.response.to.have.status(401); });",
+              "pm.test(\"status error\", function () { pm.expect(pm.response.json().status).to.eql(\"error\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/sentiment/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "sentiment",
+            "predict"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"text\": \"Great game\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Sentimen - API key salah",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 401\", function () { pm.response.to.have.status(401); });",
+              "pm.test(\"status error\", function () { pm.expect(pm.response.json().status).to.eql(\"error\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-api-key",
+            "value": "kunci-yang-salah"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/sentiment/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "sentiment",
+            "predict"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"text\": \"Great game\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Sentimen - text hilang",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 422\", function () { pm.response.to.have.status(422); });",
+              "pm.test(\"status error\", function () { pm.expect(pm.response.json().status).to.eql(\"error\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-api-key",
+            "value": "{{api_key}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/sentiment/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "sentiment",
+            "predict"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\": \"Hanya judul\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Sentimen - tipe salah",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 422\", function () { pm.response.to.have.status(422); });",
+              "pm.test(\"status error\", function () { pm.expect(pm.response.json().status).to.eql(\"error\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-api-key",
+            "value": "{{api_key}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/sentiment/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "sentiment",
+            "predict"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"text\": 12345}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Sentimen - text terlalu panjang",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 422\", function () { pm.response.to.have.status(422); });",
+              "pm.test(\"status error\", function () { pm.expect(pm.response.json().status).to.eql(\"error\"); });"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"long_text\", \"a \".repeat(6000));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-api-key",
+            "value": "{{api_key}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/sentiment/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "sentiment",
+            "predict"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"text\": \"{{long_text}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    }
+  ]
+}
