@@ -98,6 +98,11 @@ class PredictResponse(BaseModel):
 
 
 # ---- Endpoint ----
+@app.get("/")
+def root():
+    return {"status": "ok", "service": MODEL_NAME, "docs": "/docs", "health": "/health"}
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "model_name": MODEL_NAME, "model_version": state.get("version"),
@@ -118,3 +123,10 @@ def predict(req: PredictRequest) -> PredictResponse:
     return PredictResponse(model_name=MODEL_NAME, model_version=state["version"],
                            label="positive" if score >= thr else "negative",
                            score=round(score, 6), threshold=thr)
+
+
+# Dipakai saat dijalankan langsung (`python app.py`), misalnya di Hugging Face Spaces (port 7860).
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", 7860)))
