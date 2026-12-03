@@ -6,7 +6,7 @@
   "variable": [
     {
       "key": "base_url",
-      "value": "http://127.0.0.1:8000"
+      "value": "http://43.173.40.55:8000"
     },
     {
       "key": "api_key",
