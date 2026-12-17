@@ -14,11 +14,13 @@ import json
 import os
 import re
 import secrets
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 import joblib
-from fastapi import Depends, FastAPI, HTTPException, Request, Security
+import mlflow
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, Security
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
@@ -39,6 +41,9 @@ API_KEY = os.environ.get("API_KEY")
 if not API_KEY:
     raise RuntimeError('Set dulu environment variable API_KEY, misalnya: $env:API_KEY = "kunci-rahasia"')
 
+MLFLOW_TRACKING_URI = os.environ.get("MLFLOW_TRACKING_URI")
+MLFLOW_EXPERIMENT_NAME = os.environ.get("MLFLOW_EXPERIMENT_NAME", "sentimen-video-games-predict")
+
 state = {}
 
 
@@ -47,6 +52,8 @@ async def lifespan(app: FastAPI):
     state["model"] = joblib.load(MODEL_PATH)                       # load joblib sekali saat start
     state["meta"] = json.loads(META_PATH.read_text())
     state["version"] = hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest()[:12]
+    if MLFLOW_TRACKING_URI:
+        mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
     yield
 
 
@@ -108,11 +115,36 @@ def health():
     return {"status": "ok", "model_name": MODEL_NAME, "model_version": state.get("version"),
             "model_loaded": "model" in state}
 
+def track_prediction(
+    endpoint: str, title: str, text: str, label: str, score: float, thr: float, latency_ms: float
+) -> None:
+    if not MLFLOW_TRACKING_URI:
+        return
+    try:
+        mlflow.set_experiment(MLFLOW_EXPERIMENT_NAME)
+        with mlflow.start_run(run_name="predict"):
+            mlflow.log_params({
+                "endpoint": endpoint,
+                "model_name": MODEL_NAME,
+                "model_version": state["version"],
+                "title": title[:100],
+                "text_preview": text[:200],
+                "label": label,
+            })
+            mlflow.log_metrics({
+                "score": round(score, 6),
+                "threshold": thr,
+                "latency_ms": round(latency_ms, 2),
+            })
+    except Exception as exc:
+        print(f"[MLflow] gagal tracking: {exc}")
+
 
 @app.post("/sentiment/predict", response_model=PredictResponse, dependencies=[Depends(verify_api_key)])
 @app.post("/predict", response_model=PredictResponse, dependencies=[Depends(verify_api_key)],
           include_in_schema=False)
-def predict(req: PredictRequest) -> PredictResponse:
+def predict(req: PredictRequest, request: Request, background_tasks: BackgroundTasks) -> PredictResponse:
+    start = time.perf_counter()
     raw_title = req.title or ""
     title = "" if STAR_TITLE.match(raw_title) else raw_title.strip()[:MAX_TITLE]
     text = req.text.strip()[:MAX_TEXT]
@@ -120,8 +152,14 @@ def predict(req: PredictRequest) -> PredictResponse:
 
     score = float(state["model"].predict_proba([review])[0, 1])
     thr = float(state["meta"]["threshold_positive"])
+    label = "positive" if score >= thr else "negative"
+    latency_ms = (time.perf_counter() - start) * 1000
+
+    background_tasks.add_task(
+        track_prediction, request.url.path, title, text, label, score, thr, latency_ms
+    )
     return PredictResponse(model_name=MODEL_NAME, model_version=state["version"],
-                           label="positive" if score >= thr else "negative",
+                           label=label,
                            score=round(score, 6), threshold=thr)
 
 
