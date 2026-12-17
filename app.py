@@ -115,6 +115,18 @@ def health():
     return {"status": "ok", "model_name": MODEL_NAME, "model_version": state.get("version"),
             "model_loaded": "model" in state}
 
+@mlflow.trace(name="sentiment_predict")
+def trace_prediction(
+    endpoint: str, title: str, text: str, label: str, score: float, model_version: str
+) -> dict:
+    return {
+        "endpoint": endpoint,
+        "label": label,
+        "score": round(score, 6),
+        "model_version": model_version,
+    }
+
+
 def track_prediction(
     endpoint: str, title: str, text: str, label: str, score: float, thr: float, latency_ms: float
 ) -> None:
@@ -136,6 +148,14 @@ def track_prediction(
                 "threshold": thr,
                 "latency_ms": round(latency_ms, 2),
             })
+            trace_prediction(
+                endpoint=endpoint,
+                title=title[:100],
+                text=text[:200],
+                label=label,
+                score=score,
+                model_version=state["version"],
+            )
     except Exception as exc:
         print(f"[MLflow] gagal tracking: {exc}")
 
